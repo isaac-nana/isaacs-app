@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 
 type Q = [string, string[], number, string];
 const make = (unit:number, rows:Q[]) => rows.map((r,i)=>({id:`u${unit}-${i+1}`,question:r[0],options:r[1],answer:r[2],explanation:r[3]}));
@@ -158,15 +159,21 @@ export default function QuizzesPage() {
   const [completed,setCompleted]=useState<number[]>([]);
 
   useEffect(()=>{ try{ setCompleted(JSON.parse(localStorage.getItem("isaac-completed-units")||"[]")); }catch{} },[]);
-  const isUnlocked=(id:number)=> id===1 || completed.includes(id-1);
+  const isUnlocked=(id:number)=> id===1 || completed.includes(id-1) || completed.includes(id);
   const unit=UNITS.find(u=>u.id===selectedUnitId)||UNITS[0];
   const q=unit.questions[idx];
   const selected=answers[q.id];
   const answered=selected!==undefined;
+  const answeredCount=unit.questions.filter(x=>answers[x.id]!==undefined).length;
   const score=unit.questions.filter(x=>answers[x.id]===x.answer).length;
-  const allAnswered=unit.questions.every(x=>answers[x.id]!==undefined);
+  const allAnswered=answeredCount===unit.questions.length;
+  const percent=Math.round(answeredCount/unit.questions.length*100);
 
   function selectUnit(id:number){ if(!isUnlocked(id)) return; setSelectedUnitId(id); setIdx(0); }
+  function chooseAnswer(i:number){
+    if(answered) return;
+    setAnswers(p=>({...p,[q.id]:i}));
+  }
   function finishUnit(){
     if(!allAnswered) return;
     const next=[...new Set([...completed,unit.id])];
@@ -175,48 +182,73 @@ export default function QuizzesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#EFFAFA] text-[#073B3F] p-6">
+    <div className="min-h-screen bg-[#F4F8FB] text-[#102A43] p-6">
       <div className="mx-auto max-w-5xl space-y-8">
-        <div><p className="text-sm font-bold text-[#14B8A6]">ISAAC&apos;S APP</p>
-        <h1 className="text-3xl font-bold">Practice Quizzes</h1>
-        <p className="mt-2 text-[#5B7F86]">Week 1: Unit 1, Week 2: Unit 2. Finish a unit to unlock the next unit.</p></div>
+        <div className="flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <p className="text-xs font-extrabold tracking-[0.3em] text-[#14B8A6]">ISAAC&apos;S APP</p>
+            <h1 className="text-3xl md:text-4xl font-extrabold mt-2">Practice Quizzes</h1>
+            <p className="mt-2 text-[#5B7F86]">Step by step: finish a unit to unlock the next. Choose carefully, answers lock once clicked.</p>
+            <p className="font-extrabold text-[#0E7C86] mt-2">Units Done: {completed.length} / 12 {completed.length===12?"🎉":""}</p>
+          </div>
+          <Link href="/" className="bg-[#0B1F3A] text-white font-extrabold px-6 py-3 rounded-full shadow-[0_6px_0_#061426] active:translate-y-1">← Dashboard</Link>
+        </div>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
           {UNITS.map(u=>{ const unlocked=isUnlocked(u.id); const done=completed.includes(u.id);
             return <button key={u.id} onClick={()=>selectUnit(u.id)} disabled={!unlocked}
-              className={`rounded-2xl border p-4 text-left ${selectedUnitId===u.id?"border-[#0E7C86] bg-white shadow":unlocked?"border-teal-100 bg-white":"border-gray-200 bg-gray-100 opacity-60"}`}>
-              <div className="text-xs font-bold text-[#0E7C86]">{u.title} {done?"✓ Done":unlocked?"":"🔒 Locked"}</div>
-              <div className="mt-1 text-sm font-medium">{u.topic}</div>
+              className={`rounded-[20px] border-t-4 p-4 text-left shadow-[0_10px_25px_rgba(11,31,58,0.10)] transition ${done?"bg-green-50 border-green-500":selectedUnitId===u.id?"bg-white border-[#14B8A6] -translate-y-1":unlocked?"bg-white border-[#FACC15] hover:-translate-y-1":"bg-gray-100 border-gray-300 opacity-70 cursor-not-allowed"}`}>
+              <div className={`text-xs font-extrabold ${done?"text-green-600":unlocked?"text-[#0E7C86]":"text-gray-500"}`}>{u.title} {done?"✓ Done":unlocked?"":"🔒 Locked"}</div>
+              <div className="mt-1 text-sm font-bold">{unlocked?u.topic:"🔒 Locked"}</div>
               <div className="mt-2 text-xs text-gray-500">Week {u.id} · 10 questions</div>
             </button>})}
         </div>
 
-        <div className="rounded-3xl bg-white p-6 shadow-sm space-y-6">
-          <div className="flex justify-between border-b pb-4">
-            <div><span className="font-semibold text-[#0E7C86]">{unit.title}: {unit.topic}</span>
-            <h2 className="text-xl font-bold">Question {idx+1} of 10</h2></div>
-            <span className="font-bold">Score {score}/10</span>
+        <div className="rounded-[28px] bg-white p-7 shadow-[0_18px_40px_rgba(11,31,58,0.12)] border-t-4 border-[#FACC15] space-y-6">
+          <div className="flex flex-wrap justify-between gap-3 border-b pb-4">
+            <div>
+              <span className="font-extrabold text-[#0E7C86] bg-[#EFFAFA] px-3 py-1 rounded-full text-sm">{unit.title}: {unit.topic}</span>
+              <h2 className="text-2xl font-extrabold mt-3">Question {idx+1} of 10</h2>
+            </div>
+            <span className="font-extrabold bg-[#0B1F3A] text-white px-5 py-2.5 rounded-full h-fit">Score {score}/10</span>
           </div>
-          <p className="text-lg">{q.question}</p>
+
+          <div>
+            <div className="flex justify-between text-sm font-bold text-[#5B7F86]"><span>Progress</span><span>{answeredCount}/10 answered • {percent}%</span></div>
+            <div className="h-3 bg-teal-100 rounded-full mt-2 overflow-hidden">
+              <div className="h-full bg-gradient-to-r from-[#0E7C86] to-[#14B8A6] transition-all" style={{width:`${percent}%`}} />
+            </div>
+          </div>
+
+          <p className="text-xl font-semibold leading-relaxed">{q.question}</p>
+          {!answered && <p className="text-sm font-bold text-amber-600 bg-amber-50 rounded-xl px-4 py-2 inline-block">⚠️ Choose carefully. Once you click, your answer locks and cannot be changed.</p>}
+
           <div className="space-y-3">
             {q.options.map((option,i)=>{
-              let style="border-teal-100 bg-[#F4FEFE] hover:border-[#0E7C86]";
-              if(answered) style=i===q.answer?"border-green-500 bg-green-50 font-medium":i===selected?"border-red-500 bg-red-50 line-through":"border-gray-200 bg-gray-50 text-gray-400";
-              return <button key={i} disabled={answered} onClick={()=>setAnswers(p=>({...p,[q.id]:i}))}
-                className={`w-full rounded-xl border-2 p-4 text-left ${style}`}><b>{String.fromCharCode(65+i)}.</b> {option}</button>})}
+              let style="border-teal-100 bg-[#F4FEFE] hover:border-[#14B8A6] hover:-translate-y-0.5";
+              if(answered) style=i===q.answer?"border-green-500 bg-green-50 font-bold text-green-800":i===selected?"border-red-500 bg-red-50 text-red-700 line-through":"border-gray-200 bg-gray-50 text-gray-400";
+              return <button key={i} disabled={answered} onClick={()=>chooseAnswer(i)}
+                className={`w-full rounded-2xl border-2 p-4 text-left transition ${answered?"cursor-not-allowed":""} ${style}`}>
+                <b>{String.fromCharCode(65+i)}.</b> {option}
+                {answered && i===q.answer ? " ✓" : answered && i===selected ? " ✗ Locked" : ""}
+              </button>})}
           </div>
-          {answered && <div className={`rounded-xl p-4 text-sm ${selected===q.answer?"bg-green-50":"bg-amber-50"}`}>
-            <b>{selected===q.answer?"Correct!":"Not quite."}</b><p>{q.explanation}</p></div>}
-          <div className="flex justify-between pt-4 border-t">
-            <button onClick={()=>setIdx(Math.max(0,idx-1))} disabled={idx===0} className="rounded-full border px-4 py-2 disabled:opacity-40">Previous</button>
+
+          {answered && <div className={`rounded-2xl p-5 ${selected===q.answer?"bg-green-50 border border-green-200":"bg-amber-50 border border-amber-200"}`}>
+            <b>{selected===q.answer?"✓ Correct! Answer locked.":"✗ Not quite. Answer locked, you cannot change it."}</b>
+            <p className="mt-1">{q.explanation}</p>
+          </div>}
+
+          <div className="flex flex-wrap justify-between items-center gap-3 pt-4 border-t">
+            <Link href="/" className="rounded-full border-2 border-[#0E7C86] text-[#0E7C86] font-extrabold px-5 py-2.5 hover:bg-[#EFFAFA]">← Dashboard</Link>
             {idx<9
-              ? <button onClick={()=>setIdx(idx+1)} disabled={!answered} className="rounded-full bg-[#0E7C86] px-5 py-2 text-white font-bold disabled:opacity-40">Next Question</button>
-              : <button onClick={finishUnit} disabled={!allAnswered} className="rounded-full bg-[#14B8A6] px-5 py-2 text-white font-extrabold disabled:opacity-40">
+              ? <button onClick={()=>setIdx(idx+1)} disabled={!answered} className={`rounded-full px-7 py-3 font-extrabold ${answered?"bg-gradient-to-r from-[#0E7C86] to-[#14B8A6] text-white shadow-[0_6px_0_#0B5563]":"bg-gray-200 text-gray-400 cursor-not-allowed"}`}>Next Question →</button>
+              : <button onClick={finishUnit} disabled={!allAnswered} className={`rounded-full px-7 py-3 font-extrabold ${allAnswered?"bg-[#FACC15] text-[#0B1F3A] shadow-[0_6px_0_#A16207]":"bg-gray-200 text-gray-400 cursor-not-allowed"}`}>
                   {unit.id<12?`Done ✓ Finish Unit ${unit.id}, Unlock Unit ${unit.id+1}`:"Done ✓ Finish Final Unit"}</button>}
           </div>
-          {completed.includes(12) && <p className="text-center font-bold text-[#0E7C86]">🎉 All 12 units completed. Well done!</p>}
+          {completed.includes(12) && <p className="text-center font-extrabold text-[#0E7C86] text-lg">🎉 All 12 units completed. Well done!</p>}
         </div>
-        <p className="text-center text-sm text-[#5B7F86]">Made by Isaac</p>
+        <p className="text-center text-sm text-[#5B7F86] font-semibold pb-6">Made by Isaac</p>
       </div>
     </div>
   );

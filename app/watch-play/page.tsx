@@ -1,142 +1,78 @@
-"use client";
-import { useEffect, useState } from "react";
-import Link from "next/link";
+'use client';
+import { useState } from 'react';
+import Link from 'next/link';
 
 const UNITS = [
-  { id: 1, title: "Family", video: "Family Life: Daily Conversation", link: "https://www.youtube.com/results?search_query=%22Family+Life+-+English+Speaking+Practice+with+Daily+Conversation%22", word: "relative", meaning: "a family member", options: ["a family member", "a neighbour", "a teacher"] },
-  { id: 2, title: "Leisure", video: "Talking About Hobbies: David & Lilly", link: "https://www.youtube.com/results?search_query=%22Talking+About+Hobbies+in+English%22+%22David+%26+Lilly%22", word: "leisure", meaning: "free time", options: ["work time", "free time", "sleep time"] },
-  { id: 3, title: "Different Cultures", video: "Conversation: Cultures & Festivals", link: "https://www.youtube.com/results?search_query=english+conversation+different+cultures+festivals+ESL", word: "custom", meaning: "a traditional way of doing something", options: ["a traditional way of doing something", "a new invention", "a school subject"] },
-  { id: 4, title: "Places to Live", video: "Describe Your House: Emily & Paul", link: "https://www.youtube.com/results?search_query=%22How+to+Describe+Your+House+Like+a+Native+Speaker%22+Emily+Paul", word: "neighbourhood", meaning: "the area around your home", options: ["a big city", "the area around your home", "a bedroom"] },
-  { id: 5, title: "Entertainment Media", video: "Conversation: Movies & Music", link: "https://www.youtube.com/results?search_query=english+conversation+talking+about+movies+music+ESL", word: "audience", meaning: "people watching a film or show", options: ["people watching a film or show", "actors only", "a camera"] },
-  { id: 6, title: "The Natural World", video: "Conversation: Nature, Animals & Weather", link: "https://www.youtube.com/results?search_query=english+conversation+nature+animals+weather+ESL", word: "environment", meaning: "nature around us", options: ["a building", "nature around us", "a computer"] },
-  { id: 7, title: "Education", video: "Conversation: Teacher & Student", link: "https://www.youtube.com/results?search_query=english+conversation+teacher+student+school+subjects+ESL", word: "subject", meaning: "something you study, like maths", options: ["something you study, like maths", "a holiday", "a job"] },
-  { id: 8, title: "Work", video: "Conversation: Job Interview & Colleagues", link: "https://www.youtube.com/results?search_query=english+conversation+job+interview+colleagues+work+ESL", word: "colleague", meaning: "a person you work with", options: ["your boss only", "a person you work with", "a customer"] },
-  { id: 9, title: "Holidays and Travel", video: "At the Hotel: Tom & Nina Conversation", link: "https://www.youtube.com/results?search_query=%22At+the+Hotel+in+English%22+Tom+Nina+conversation", word: "destination", meaning: "the place you are travelling to", options: ["the place you are travelling to", "a suitcase", "a ticket price"] },
-  { id: 10, title: "Health", video: "Conversation: Doctor, Food & Exercise", link: "https://www.youtube.com/results?search_query=english+conversation+doctor+patient+healthy+food+exercise+ESL", word: "diet", meaning: "the food you usually eat", options: ["exercise only", "the food you usually eat", "a hospital"] },
-  { id: 11, title: "Civic Responsibilities", video: "Conversation: Volunteering & Community", link: "https://www.youtube.com/results?search_query=english+conversation+volunteering+helping+community+ESL", word: "volunteer", meaning: "help without being paid", options: ["help without being paid", "work for money", "watch TV"] },
-  { id: 12, title: "Money", video: "Money, Saving & Spending: Tom & Emma", link: "https://www.youtube.com/results?search_query=%22Money%2C+Saving+%26+Spending%22+Tom+Emma+english+conversation", word: "budget", meaning: "a plan for spending money", options: ["a bank card", "a plan for spending money", "a shop"] },
+  { id: 1, title: 'Family', icon: '👨‍👩‍👧', desc: 'Relationships, household, and traditions.', words: ['close-knit', 'relative', 'generation'] },
+  { id: 2, title: 'Leisure', icon: '🎨', desc: 'Hobbies, free time, and daily routines.', words: ['spare time', 'hobby', 'relax'] },
+  { id: 3, title: 'Different Cultures', icon: '🌍', desc: 'Customs, festivals, and diversity.', words: ['custom', 'festival', 'tradition'] },
+  { id: 4, title: 'Places to Live', icon: '🏠', desc: 'Homes, neighbourhoods, and cities.', words: ['neighbourhood', 'convenient', 'facilities'] },
+  { id: 5, title: 'Entertainment Media', icon: '🎬', desc: 'Movies, music, and online media.', words: ['audience', 'programme', 'social media'] },
+  { id: 6, title: 'The Natural World', icon: '🌿', desc: 'Nature, weather, and the environment.', words: ['environment', 'pollution', 'wildlife'] },
+  { id: 7, title: 'Education', icon: '🎓', desc: 'School subjects, studying, and teachers.', words: ['subject', 'concentrate', 'qualification'] },
+  { id: 8, title: 'Work', icon: '💼', desc: 'Jobs, colleagues, and workplace habits.', words: ['colleague', 'career', 'responsibility'] },
+  { id: 9, title: 'Holidays and Travels', icon: '✈️', desc: 'Trips, destinations, and sightseeing.', words: ['destination', 'sightseeing', 'journey'] },
+  { id: 10, title: 'Health', icon: '🏃', desc: 'Fitness, diet, and healthy routines.', words: ['balanced diet', 'exercise', 'well-being'] },
+  { id: 11, title: 'Civic Responsibilities', icon: '🤝', desc: 'Community, volunteering, and citizenship.', words: ['community', 'volunteer', 'citizen'] },
+  { id: 12, title: 'Money', icon: '💰', desc: 'Saving, spending, and budgeting.', words: ['save', 'spend', 'budget'] },
 ];
 
-export default function WatchPlayPage() {
-  const [selected, setSelected] = useState(1);
-  const [done, setDone] = useState<number[]>([]);
-  const [notes, setNotes] = useState("");
-  const [answer, setAnswer] = useState("");
-  const [message, setMessage] = useState("");
+function youtubeLink(unit: typeof UNITS[0]) {
+  const search = encodeURIComponent(`Collins IELTS Unit ${unit.id} ${unit.title} listening speaking`);
+  return `https://www.youtube.com/results?search_query=${search}`;
+}
 
-  const unit = UNITS[selected - 1];
-  const currentId = UNITS.find((u) => !done.includes(u.id))?.id;
-  const percent = Math.round((done.length / UNITS.length) * 100);
+export default function WatchAndPlayPage() {
+  const [notes, setNotes] = useState('');
+  const [watched, setWatched] = useState<number[]>([]);
 
-  useEffect(() => {
-    try {
-      const saved: number[] = JSON.parse(localStorage.getItem("isaac-watch-play-done") || "[]");
-      const ordered: number[] = [];
-      for (const u of UNITS) {
-        if (saved.includes(u.id)) ordered.push(u.id);
-        else break;
-      }
-      setDone(ordered);
-      setSelected(Math.min(ordered.length + 1, 12));
-    } catch {}
-  }, []);
-
-  useEffect(() => {
-    setNotes(localStorage.getItem("isaac-notes-" + selected) || "");
-    setAnswer("");
-    setMessage("");
-  }, [selected]);
-
-  function saveNotes(value: string) {
-    setNotes(value);
-    localStorage.setItem("isaac-notes-" + selected, value);
-  }
-
-  function checkGame() {
-    if (!answer) { setMessage("Choose an answer first."); return; }
-    if (answer !== unit.meaning) { setMessage("❌ Try again. Think about the conversation and unit words."); return; }
-    if (notes.trim().split(/\s+/).filter(Boolean).length < 10) { setMessage("✓ Game correct. Now write notes, at least 10 words, then check again."); return; }
-    const next = done.includes(unit.id) ? done : [...done, unit.id].sort((a, b) => a - b);
-    setDone(next);
-    localStorage.setItem("isaac-watch-play-done", JSON.stringify(next));
-    setMessage("🎉 Correct. Unit " + unit.id + " completed ✓ Next unit unlocked.");
-    if (unit.id < 12) setTimeout(() => setSelected(unit.id + 1), 1200);
+  function markWatched(id: number) {
+    if (!watched.includes(id)) setWatched([...watched, id]);
   }
 
   return (
-    <div className="min-h-screen bg-[#EFFAFA] text-[#073B3F] p-6">
-      <div className="max-w-6xl mx-auto space-y-6">
+    <div className="min-h-screen bg-[#F4F8FB] text-[#102A43] p-6">
+      <div className="max-w-7xl mx-auto">
         <div className="flex flex-wrap justify-between items-center gap-3">
           <div>
-            <p className="text-sm font-bold text-[#14B8A6]">ISAAC&apos;S APP</p>
-            <h1 className="text-3xl font-bold">🎬 Watch &amp; Play</h1>
-            <p className="text-[#5B7F86] mt-1">Watch an English conversation, take notes, play the word game. Finish one unit, unlock the next.</p>
+            <p className="text-xs font-extrabold tracking-[0.3em] text-[#14B8A6]">ISAAC&apos;S APP • WATCH • NOTE • PLAY</p>
+            <h1 className="text-3xl md:text-4xl font-extrabold mt-2">Watch &amp; Play: 12 Units</h1>
+            <p className="text-[#5B7F86] mt-1">Choose your unit, click Watch on YouTube, take notes, learn the key words.</p>
+            <p className="font-extrabold text-[#0E7C86] mt-2">Watched: {watched.length} / 12 units {watched.length === 12 ? '🎉' : ''}</p>
           </div>
-          <Link href="/" className="bg-[#0E7C86] text-white font-bold px-5 py-2.5 rounded-full">← Dashboard</Link>
+          <Link href="/" className="bg-[#0B1F3A] text-white font-extrabold px-6 py-3 rounded-full shadow-[0_6px_0_#061426]">← Dashboard</Link>
         </div>
 
-        <div className="bg-white rounded-3xl p-5 shadow-sm">
-          <div className="flex justify-between font-bold"><span>Progress</span><span>{done.length}/12 · {percent}%</span></div>
-          <div className="h-3 bg-teal-100 rounded-full mt-3 overflow-hidden">
-            <div className="h-full bg-[#14B8A6] transition-all" style={{ width: percent + "%" }} />
-          </div>
-        </div>
-
-        <div className="grid lg:grid-cols-3 gap-6">
-          <section className="bg-white rounded-3xl p-5 shadow-sm h-fit">
-            <h2 className="font-bold text-lg mb-3">Collins Units</h2>
-            <div className="space-y-2">
-              {UNITS.map((u) => {
-                const completed = done.includes(u.id);
-                const locked = !completed && u.id !== currentId;
-                return (
-                  <button key={u.id} disabled={locked} onClick={() => setSelected(u.id)}
-                    className={"w-full text-left px-4 py-3 rounded-2xl font-semibold flex justify-between " + (selected === u.id ? "bg-[#14B8A6] text-white" : completed ? "bg-green-50" : locked ? "bg-slate-100 text-slate-400 cursor-not-allowed" : "bg-[#EFFAFA]")}>
-                    <span>Unit {u.id}: {u.title}</span>
-                    <span>{completed ? "✓" : locked ? "🔒" : "▶"}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          <section className="lg:col-span-2 space-y-6">
-            <div className="bg-white rounded-3xl p-6 shadow-sm">
-              <h2 className="text-xl font-bold">1. 🎬 Watch Conversation: Unit {unit.id} {unit.title}</h2>
-              <p className="mt-2 font-semibold text-[#0E7C86]">{unit.video}</p>
-              <p className="text-[#5B7F86] mt-2">Click Watch, open the first video, watch 3 to 5 minutes with English subtitles. Listen for unit words.</p>
-              <a href={unit.link} target="_blank" rel="noreferrer" className="inline-block mt-4 bg-red-600 text-white font-extrabold px-6 py-3 rounded-full">
-                ▶ Watch Conversation on YouTube
-              </a>
-            </div>
-
-            <div className="bg-white rounded-3xl p-6 shadow-sm">
-              <h2 className="text-xl font-bold">2. 📝 Take Notes</h2>
-              <p className="text-[#5B7F86] mt-2">Write: 5 new words, 1 sentence you heard, what did they talk about?</p>
-              <textarea value={notes} onChange={(e) => saveNotes(e.target.value)} rows={7}
-                placeholder={"New words:\n1.\n2.\n3.\n4.\n5.\n\nSentence I heard:\n\nThey talked about:"}
-                className="w-full mt-4 border-2 border-teal-100 rounded-2xl p-4 outline-none focus:border-[#14B8A6]" />
-              <p className="text-sm font-bold text-[#5B7F86] mt-2">{notes.trim() ? notes.trim().split(/\s+/).length : 0} words · notes saved automatically ✓</p>
-            </div>
-
-            <div className="bg-white rounded-3xl p-6 shadow-sm">
-              <h2 className="text-xl font-bold">3. 🎮 Play: Word Game</h2>
-              <p className="mt-3 text-lg">What does <b className="text-[#0E7C86]">{unit.word}</b> mean?</p>
-              <div className="grid gap-2 mt-4">
-                {unit.options.map((option) => (
-                  <button key={option} onClick={() => setAnswer(option)}
-                    className={"text-left px-4 py-3 rounded-2xl font-semibold border-2 " + (answer === option ? "border-[#14B8A6] bg-[#EFFAFA]" : "border-teal-100 bg-white")}>
-                    {answer === option ? "● " : "○ "}{option}
-                  </button>
-                ))}
+        <section className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
+          {UNITS.map(unit => (
+            <article key={unit.id} className="group bg-white rounded-[28px] p-6 shadow-[0_18px_40px_rgba(11,31,58,0.12)] border-t-4 border-[#FACC15] transition hover:-translate-y-2 hover:shadow-[0_30px_60px_rgba(14,124,134,0.28)]">
+              <div className="flex items-center justify-between">
+                <span className="text-5xl bg-gradient-to-br from-[#EFFAFA] to-[#CCFBF1] w-16 h-16 rounded-2xl flex items-center justify-center group-hover:scale-110 transition">{unit.icon}</span>
+                <span className="text-[11px] font-extrabold tracking-wider bg-[#EFFAFA] text-[#0E7C86] px-3 py-1.5 rounded-full">UNIT {unit.id}</span>
               </div>
-              <button onClick={checkGame} className="mt-4 bg-[#0E7C86] text-white font-extrabold px-6 py-3 rounded-full">Check Answer ✓</button>
-              {message && <p className="mt-3 font-bold">{message}</p>}
-            </div>
-          </section>
-        </div>
+              <h2 className="text-2xl font-extrabold mt-5">{unit.title}</h2>
+              <p className="text-[#5B7F86] mt-1 min-h-[48px]">{unit.desc}</p>
+              <div className="flex flex-wrap gap-2 mt-3">
+                {unit.words.map(w => <span key={w} className="bg-[#F4F8FB] text-[#0E7C86] text-sm font-bold px-3 py-1 rounded-full">{w}</span>)}
+              </div>
+              <a href={youtubeLink(unit)} target="_blank" rel="noopener noreferrer" onClick={() => markWatched(unit.id)}
+                className="mt-6 inline-flex items-center gap-2 bg-[#FF0000] text-white font-extrabold px-6 py-3.5 rounded-full shadow-[0_7px_0_#991B1B] active:translate-y-1 hover:brightness-110">
+                ▶ Watch Unit {unit.id} on YouTube
+              </a>
+              {watched.includes(unit.id) && <p className="text-green-600 font-extrabold mt-3">✓ Opened</p>}
+            </article>
+          ))}
+        </section>
 
-        <p className="text-center text-sm text-[#5B7F86]">Made by Isaac</p>
+        <section className="bg-white rounded-[28px] p-7 mt-8 shadow-[0_18px_40px_rgba(11,31,58,0.12)]">
+          <h3 className="text-xl font-extrabold">📝 My Video Notes</h3>
+          <p className="text-[#5B7F86] text-sm mt-1">While watching, write new words and useful sentences here.</p>
+          <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={5}
+            placeholder="Unit: ... New words: ... Useful sentence: ..."
+            className="w-full mt-3 border-2 border-teal-100 rounded-2xl p-4 outline-none focus:border-[#14B8A6]" />
+        </section>
+
+        <p className="text-center text-sm text-[#5B7F86] font-semibold mt-8 pb-8">Made by Isaac • Watch, note, play, repeat</p>
       </div>
     </div>
   );

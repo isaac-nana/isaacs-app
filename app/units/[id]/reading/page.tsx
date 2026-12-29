@@ -1,199 +1,174 @@
-"use client";
-
-import React, { useState, useEffect } from 'react';
-import { useParams } from 'next/navigation';
+'use client';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { supabase } from '../../../../lib/supabase';
 
-interface ReadingContent {
-  title: string;
-  passage: string;
-  questions: string[];
-}
-
-const READING_CONTENTS: Record<string, ReadingContent> = {
-  '1': {
-    title: 'Unit 1: Family',
-    passage: 'Family structures have evolved significantly over the past few decades. While multi-generational households remain common in many parts of the world, nuclear families and single-parent households are increasingly prevalent in urban areas. Despite these changes, the fundamental role of the family in providing emotional and financial support remains unchanged.',
+const PASSAGES = [
+  {
+    title: 'The History of Tea',
+    text: `Tea was first discovered in China more than 4,000 years ago. For centuries, tea was used as medicine before it became a daily drink. In the 17th century, Dutch and British traders brought tea to Europe, where it was expensive and only rich families could afford it. Later, the British began growing tea in India, which made it cheaper and popular with ordinary workers. Today, tea is the second most popular drink in the world after water. Tea contains caffeine, so drinking too much strong tea can affect sleep.`,
     questions: [
-      'What are two modern family structures mentioned in the text?',
-      'How has the role of the family changed or stayed the same?',
+      { q: 'Tea was first used as a daily drink.', options: ['True', 'False', 'Not Given'], answer: 1 },
+      { q: 'Tea became cheaper when it was grown in...', options: ['China', 'India', 'Europe'], answer: 1 },
+      { q: 'Tea is the most popular drink in the world.', options: ['True', 'False', 'Not Given'], answer: 1 },
+      { q: 'Strong tea can affect sleep because of...', options: ['Sugar', 'Caffeine', 'Milk'], answer: 1 },
+      { q: 'British traders drank tea every morning.', options: ['True', 'False', 'Not Given'], answer: 2 },
     ],
   },
-  '2': {
-    title: 'Unit 2: Leisure',
-    passage: 'Engaging in regular leisure activities is vital for maintaining a healthy work-life balance. Whether through physical exercise, creative hobbies, or passive relaxation, these activities reduce stress and enhance cognitive function. Establishing a consistent routine allows individuals to recharge effectively.',
+  {
+    title: 'Why Cities Need Trees',
+    text: `Cities are planting more trees along streets and in parks. Trees provide shade, which can reduce street temperatures on hot days. They also absorb carbon dioxide and release oxygen, improving air quality. People who live near green spaces often feel less stressed and exercise more. However, roots can damage pavements, and young trees need water and care for several years. City planners must choose the right type of tree for each place.`,
     questions: [
-      'Why is leisure important for work-life balance?',
-      'What are some examples of activities that help reduce stress?',
+      { q: 'Trees can make streets cooler.', options: ['True', 'False', 'Not Given'], answer: 0 },
+      { q: 'People near green spaces feel...', options: ['More stressed', 'Less stressed', 'More tired'], answer: 1 },
+      { q: 'All trees are suitable for cities.', options: ['True', 'False', 'Not Given'], answer: 1 },
+      { q: 'Young trees need water and care.', options: ['True', 'False', 'Not Given'], answer: 0 },
+      { q: 'Trees are cheaper than parks.', options: ['True', 'False', 'Not Given'], answer: 2 },
     ],
   },
-  '3': {
-    title: 'Unit 3: Different Cultures',
-    passage: 'Globalization has facilitated unprecedented levels of cultural exchange. Through international travel, digital media, and language learning, individuals are exposed to diverse traditions and perspectives. This exposure fosters empathy and reduces cultural barriers.',
+  {
+    title: 'Sleep and Memory',
+    text: `Sleep is essential for learning. During sleep, the brain organises information from the day and moves important memories into long-term storage. Students who sleep well after studying usually remember more than students who stay awake all night. Experts recommend that teenagers sleep for eight to ten hours each night. Using phones late at night can make sleep worse because bright light tells the brain that it is still daytime.`,
     questions: [
-      'What factors have contributed to increased cultural exchange?',
-      'What is one benefit of being exposed to diverse traditions?',
+      { q: 'The brain organises information during sleep.', options: ['True', 'False', 'Not Given'], answer: 0 },
+      { q: 'Teenagers should sleep...', options: ['5-6 hours', '8-10 hours', '12 hours'], answer: 1 },
+      { q: 'Phones can make sleep worse.', options: ['True', 'False', 'Not Given'], answer: 0 },
+      { q: 'Staying awake all night improves memory.', options: ['True', 'False', 'Not Given'], answer: 1 },
+      { q: 'Coffee improves concentration.', options: ['True', 'False', 'Not Given'], answer: 2 },
     ],
   },
-  '4': {
-    title: 'Unit 4: Places to Live',
-    passage: 'Rapid urbanization has reshaped modern living environments. High-density apartment complexes offer convenience and proximity to services, though they often lack the private green spaces found in suburban areas. Urban planners must balance density with livability.',
-    questions: [
-      'What are the advantages of high-density apartment living?',
-      'What challenge do urban planners face regarding urban spaces?',
-    ],
-  },
-  '5': {
-    title: 'Unit 5: Arts and Media',
-    passage: 'Digital streaming and on-demand platforms have revolutionized how audiences consume entertainment and art forms. Viewers no longer rely on rigid broadcast schedules, enabling personalized viewing habits. However, this shift has also raised concerns regarding screen time and attention spans.',
-    questions: [
-      'How has digital streaming changed viewing habits?',
-      'What concern has arisen from increased screen time?',
-    ],
-  },
-  '6': {
-    title: 'Unit 6: The Natural World',
-    passage: 'Biodiversity loss and climate change require concerted global efforts toward environmental conservation. Protecting natural habitats, reducing plastic waste, and transitioning to renewable energy sources are critical steps in safeguarding ecosystems for future generations.',
-    questions: [
-      'What are three critical steps mentioned for conservation?',
-      'Why is protecting natural habitats important?',
-    ],
-  },
-  '7': {
-    title: 'Unit 7: Education',
-    passage: 'Educational technology has transformed traditional classrooms into interactive learning environments. Blended learning models combine face-to-face instruction with online resources, allowing students to learn at their own pace while maintaining social collaboration.',
-    questions: [
-      'What characterizes a blended learning model?',
-      'What benefit do students gain from online resources?',
-    ],
-  },
-  '8': {
-    title: 'Unit 8: Work',
-    passage: 'Effective collaboration in the workplace relies on clear communication, shared goals, and mutual respect among colleagues. The rise of remote work has necessitated new digital tools to maintain team cohesion and project accountability.',
-    questions: [
-      'What elements are essential for workplace collaboration?',
-      'How has remote work impacted team communication?',
-    ],
-  },
-  '9': {
-    title: 'Unit 9: Holidays and Travels',
-    passage: 'While tourism drives economic growth in many regions, over-tourism can degrade local environments and cultures. Sustainable tourism aims to minimize negative impacts by encouraging eco-friendly travel practices and supporting local communities.',
-    questions: [
-      'What is the negative consequence of over-tourism?',
-      'What is the goal of sustainable tourism?',
-    ],
-  },
-  '10': {
-    title: 'Unit 10: Taking Responsibilities',
-    passage: 'Personal and civic accountability are cornerstones of a functioning community. Taking responsibility for one’s actions, commitments, and contributions to society ensures mutual trust and collective progress across neighborhoods and organizations.',
-    questions: [
-      'What are the cornerstones of a functioning community?',
-      'Why is accountability important for societal progress?',
-    ],
-  },
-  '11': {
-    title: 'Unit 11: Civic Responsibilities',
-    passage: 'Active participation in community life strengthens social cohesion. Volunteering, participating in local governance, and practicing environmental responsibility are key indicators of engaged citizenship that benefit the broader society.',
-    questions: [
-      'How does civic engagement affect communities?',
-      'What are two examples of engaged citizenship?',
-    ],
-  },
-  '12': {
-    title: 'Unit 12: Money',
-    passage: 'Financial literacy is an essential life skill. Creating a budget, tracking expenditures, and setting aside savings for emergencies provide financial stability and reduce stress, enabling individuals to make informed long-term decisions.',
-    questions: [
-      'Why is financial literacy considered an essential skill?',
-      'What are the benefits of creating a budget?',
-    ],
-  },
-};
+];
 
 export default function ReadingPage() {
-  const params = useParams<{ id: string }>();
-  const unitId = params?.id ?? '1';
-  const content = READING_CONTENTS[unitId] ?? READING_CONTENTS['1'];
-
-  const [isCompleted, setIsCompleted] = useState(false);
-  const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [index, setIndex] = useState(0);
+  const [answers, setAnswers] = useState<number[]>([]);
+  const [message, setMessage] = useState('');
+  const [donePassages, setDonePassages] = useState<number[]>([]);
+  const [saving, setSaving] = useState(false);
+  const passage = PASSAGES[index];
+  const answered = passage.questions.filter((_, i) => answers[i] !== undefined).length;
+  const allDone = donePassages.length === 3;
 
   useEffect(() => {
-    const saved = localStorage.getItem(`unit-${unitId}-reading-done`);
-    if (saved === 'true') setIsCompleted(true);
-  }, [unitId]);
+    const student = (localStorage.getItem('isaac-student-name') || 'guest').toLowerCase();
+    const saved: number[] = JSON.parse(localStorage.getItem(`isaac-reading-${student}`) || '[]');
+    setDonePassages(saved);
+    const first = PASSAGES.findIndex((_, i) => !saved.includes(i));
+    setIndex(first === -1 ? 2 : first);
+  }, []);
 
-  const handleMarkDone = () => {
-    setIsCompleted(true);
-    localStorage.setItem(`unit-${unitId}-reading-done`, 'true');
-  };
+  async function saveMonday(student: string) {
+    const { data } = await supabase.from('isaac_student_progress')
+      .select('done_days').eq('student_name', student).eq('class_code', 'ISAAC2026').maybeSingle();
+    const done: number[] = data?.done_days || [];
+    const next = done.includes(1) ? done : [...done, 1];
+    const { error } = await supabase.from('isaac_student_progress').upsert(
+      { student_name: student, class_code: 'ISAAC2026', done_days: next, updated_at: new Date().toISOString() },
+      { onConflict: 'student_name,class_code' }
+    );
+    return error;
+  }
 
-  const handleAnswerChange = (index: number, value: string) => {
-    setAnswers((prev) => ({ ...prev, [index]: value }));
-  };
+  async function check() {
+    if (answered < 5) { setMessage(`Please answer all 5 questions. (${answered}/5)`); return; }
+    const student = (localStorage.getItem('isaac-student-name') || '').trim().toLowerCase();
+    if (!student) { setMessage('Please log in on the Schedule page first.'); return; }
+
+    const score = passage.questions.filter((q, i) => answers[i] === q.answer).length;
+    if (score < 3) {
+      setMessage(`Score ${score}/5. You need at least 3/5 to continue. Read the passage again and try again.`);
+      setAnswers([]);
+      return;
+    }
+
+    const nextDone = donePassages.includes(index) ? donePassages : [...donePassages, index];
+    setDonePassages(nextDone);
+    localStorage.setItem(`isaac-reading-${student}`, JSON.stringify(nextDone));
+
+    if (nextDone.length === 3) {
+      setSaving(true);
+      const error = await saveMonday(student);
+      setSaving(false);
+      setMessage(error ? `Save error: ${error.message}` : 'All 3 passages completed. Monday has been marked DONE automatically.');
+    } else {
+      setMessage(`Passed ${score}/5. Passage ${index + 1} complete. Opening next passage...`);
+      setTimeout(() => { setIndex(index + 1); setAnswers([]); setMessage(''); }, 1200);
+    }
+  }
 
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900">
-      <header className="bg-blue-900 text-white shadow">
-        <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
-          <Link href="/" className="text-sm font-medium text-blue-200 hover:text-white">
-            ← Back to Dashboard
-          </Link>
-          <span className="text-xs uppercase tracking-wider text-blue-300">
-            Unit {unitId} Reading Assignment
-          </span>
+    <div className="min-h-screen bg-[#F4F8FB] text-[#102A43] p-6">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <p className="text-xs font-extrabold tracking-[0.3em] text-[#14B8A6]">ISAAC&apos;S APP • IELTS READING</p>
+            <h1 className="text-3xl md:text-4xl font-extrabold mt-2">Reading Comprehension</h1>
+            <p className="text-[#5B7F86] mt-1">Complete each passage in order. Score at least 3/5 to continue.</p>
+          </div>
+          <Link href="/schedule" className="bg-[#0B1F3A] text-white font-extrabold px-6 py-3 rounded-full">← Schedule</Link>
         </div>
-      </header>
 
-      <main className="max-w-4xl mx-auto px-6 py-8 space-y-6">
-        <article className="bg-white rounded border border-gray-200 shadow-sm p-8 space-y-4">
-          <h1 className="text-2xl font-bold text-gray-900">{content.title}</h1>
-          <div className="prose max-w-none text-gray-700 leading-relaxed">
-            <p>{content.passage}</p>
+        <div className="bg-white rounded-[24px] p-5 mt-6 shadow">
+          <div className="flex justify-between font-extrabold text-sm"><span>Progress</span><span>{donePassages.length} / 3 passages</span></div>
+          <div className="h-3 bg-teal-100 rounded-full mt-3 overflow-hidden">
+            <div className="h-full bg-gradient-to-r from-[#0E7C86] to-[#14B8A6] transition-all" style={{ width: `${(donePassages.length / 3) * 100}%` }} />
           </div>
-        </article>
-
-        <section className="bg-white rounded border border-gray-200 shadow-sm p-8 space-y-4">
-          <h2 className="text-lg font-bold text-gray-900">Comprehension Questions</h2>
-          <div className="space-y-4">
-            {content.questions.map((question, index) => (
-              <div key={index} className="space-y-1.5">
-                <label className="block text-sm font-medium text-gray-700">
-                  {index + 1}. {question}
-                </label>
-                <textarea
-                  rows={2}
-                  value={answers[index] || ''}
-                  onChange={(e) => handleAnswerChange(index, e.target.value)}
-                  placeholder="Type your answer here..."
-                  className="w-full rounded border border-gray-300 p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-            ))}
+          <div className="grid md:grid-cols-3 gap-2 mt-4">
+            {PASSAGES.map((p, i) => {
+              const done = donePassages.includes(i);
+              const locked = i > 0 && !donePassages.includes(i - 1) && !done;
+              return (
+                <div key={p.title} className={`rounded-2xl px-4 py-3 font-bold text-sm ${done ? 'bg-green-500 text-white' : i === index ? 'bg-[#14B8A6] text-white' : 'bg-gray-100 text-gray-500'}`}>
+                  {done ? '✓ DONE' : locked ? '🔒 Locked' : `▶ Passage ${i + 1}`} • {p.title}
+                </div>
+              );
+            })}
           </div>
+        </div>
 
-          <div className="pt-4 border-t border-gray-100 flex items-center justify-between">
-            <button
-              onClick={handleMarkDone}
-              className={`px-6 py-2.5 rounded text-sm font-semibold transition ${
-                isCompleted
-                  ? 'bg-green-600 text-white cursor-default'
-                  : 'bg-blue-600 hover:bg-blue-700 text-white'
-              }`}
-            >
-              {isCompleted ? '✓ Marked as Done' : 'Mark as Done'}
-            </button>
-
-            {isCompleted && (
-              <Link
-                href={`/units/${unitId}/speaking-ai`}
-                className="text-sm font-semibold text-blue-600 hover:underline"
-              >
-                Proceed to Speaking Practice →
-              </Link>
-            )}
+        {allDone ? (
+          <div className="bg-white rounded-[28px] p-10 mt-6 shadow text-center border-t-4 border-green-500">
+            <div className="w-20 h-20 mx-auto bg-green-500 text-white rounded-full flex items-center justify-center text-4xl font-extrabold">✓</div>
+            <h2 className="text-3xl font-extrabold mt-5">DONE</h2>
+            <p className="text-[#5B7F86] font-semibold mt-2">All 3 reading passages completed. Monday is automatically ticked done and Tuesday is unlocked.</p>
+            {message && <p className="font-bold mt-3">{message}</p>}
+            <Link href="/schedule" className="inline-block bg-[#0B1F3A] text-white font-extrabold px-7 py-3.5 rounded-full mt-6">Back to Schedule →</Link>
           </div>
-        </section>
-      </main>
+        ) : (
+          <>
+            <article className="bg-white rounded-[28px] p-7 mt-6 shadow border-t-4 border-[#FACC15]">
+              <p className="text-xs font-extrabold tracking-widest text-[#14B8A6]">PASSAGE {index + 1} OF 3</p>
+              <h2 className="text-2xl font-extrabold mt-1">{passage.title}</h2>
+              <p className="text-lg leading-8 mt-4 text-[#334E68]">{passage.text}</p>
+            </article>
+
+            <section className="space-y-4 mt-6">
+              {passage.questions.map((item, qi) => (
+                <div key={qi} className="bg-white rounded-[24px] p-6 shadow">
+                  <h3 className="font-extrabold">{qi + 1}. {item.q}</h3>
+                  <div className="flex flex-wrap gap-2 mt-4">
+                    {item.options.map((option, oi) => (
+                      <button key={option} onClick={() => { const a = [...answers]; a[qi] = oi; setAnswers(a); }}
+                        className={`px-5 py-2.5 rounded-full font-bold border-2 ${answers[qi] === oi ? 'bg-[#0E7C86] border-[#0E7C86] text-white' : 'bg-white border-teal-100 text-black hover:border-[#14B8A6]'}`}>{option}</button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </section>
+
+            {message && <div className="bg-[#0B1F3A] text-white rounded-[24px] p-5 mt-6 text-center font-bold">{message}</div>}
+
+            <div className="mt-6 pb-10">
+              <button onClick={check} disabled={saving} className="bg-gradient-to-r from-[#0E7C86] to-[#14B8A6] text-white font-extrabold px-7 py-3.5 rounded-full">
+                {saving ? 'Saving...' : index === 2 ? `Submit Final Passage ✓ (${answered}/5)` : `Check Answers ✓ (${answered}/5)`}
+              </button>
+              <p className="text-sm text-[#5B7F86] font-semibold mt-3">
+                {index === 2 ? 'Pass this final passage and DONE will tick automatically.' : 'Pass to unlock the next passage automatically.'}
+              </p>
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }
